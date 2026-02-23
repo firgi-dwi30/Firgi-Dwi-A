@@ -1,80 +1,152 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "../api/auth/[...nextauth]/route";
-import { redirect } from "next/navigation";
+"use client";
+import { useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-export default async function DashboardPage() {
-  const session = await getServerSession(authOptions);
+export default function DashboardPage() {
+  const { data: session, status } = useSession();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
-  if (!session) {
-    redirect("/login");
-  }
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch("/api/products");
+      const data = await res.json();
+      setProducts(data);
+    } catch (err) { console.error(err); } finally { setLoading(false); }
+  };
 
-  const isAdmin = session.user.role === "admin";
+  const handleDelete = async (id) => {
+    if (confirm("HAPUS DATA INI?")) {
+      const res = await fetch(`/api/products/delete?id=${id}`, { method: "DELETE" });
+      if (res.ok) fetchProducts();
+    }
+  };
 
-  return (
-    <div className="min-h-screen bg-gray-50 flex text-black">
-      {/* Sidebar */}
-      <div className="w-64 bg-slate-900 text-white hidden md:block font-sans">
-        <div className="p-6 text-2xl font-bold border-b border-slate-800">
-          Tugas Auth
-        </div>
-        <nav className="mt-6 p-4 space-y-2">
-          <Link href="/dashboard" className="block bg-blue-600 p-2 rounded">Dashboard</Link>
-          <div className="p-2 hover:bg-slate-800 rounded cursor-pointer opacity-50">Profile</div>
-          
-          {/* Link ini hanya muncul untuk Admin, tapi User bisa ngetik manual di URL nanti */}
-          {isAdmin && (
-            <Link href="/dashboard/admin-only" className="block p-2 bg-yellow-600 hover:bg-yellow-700 rounded mt-4 font-bold text-center">
-              🔐 Menu Admin
-            </Link>
-          )}
+  useEffect(() => {
+    if (status === "authenticated") fetchProducts();
+  }, [status]);
+
+  if (status === "loading") return <div style={{ textAlign: 'center', padding: '100px', fontFamily: 'monospace', fontWeight: '900' }}>LOADING_DATABASE_...</div>;
+  if (!session) { router.push("/login"); return null; }
+
+  const isAdmin = session.user.role.toLowerCase() === "admin";
+
+  // ============================================================================
+  // 1. LAYOUT USER: ULTRA NEO-BRUTALISM (YELLOW VIBE)
+  // ============================================================================
+  if (!isAdmin) {
+    return (
+      <div style={{ 
+        backgroundColor: '#A2D2FF', 
+        minHeight: '100vh', 
+        fontFamily: '"Lexend", "Arial Black", sans-serif', 
+        color: '#000',
+        backgroundImage: 'fixed',
+        paddingBottom: '100px'
+      }}>
+        <nav style={{ 
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
+          margin: '20px 40px', padding: '15px 35px', 
+          border: '5px solid #000', backgroundColor: '#fff', 
+          borderRadius: '100px', 
+          boxShadow: '8px 8px 0px #000',
+          position: 'sticky', top: 20, zIndex: 100 
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ backgroundColor: '#FFD600', border: '3px solid #000', borderRadius: '50%', width: '35px', height: '35px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900' }}>S</div>
+              <h1 style={{ fontSize: '20px', fontWeight: '900', margin: 0 }}>SHOESKUU_</h1>
+          </div>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button onClick={() => router.push('/dashboard/admin-only')} style={{ background: '#00FF41', border: '3px solid #000', padding: '8px 18px', borderRadius: '50px', fontWeight: '900', cursor: 'pointer', boxShadow: '4px 4px 0px #000' }}>LOCK</button>
+            <button onClick={() => window.location.href='/api/auth/signout'} style={{ backgroundColor: '#FF3131', color: '#fff', border: '3px solid #000', padding: '8px 18px', borderRadius: '50px', fontWeight: '900', cursor: 'pointer', boxShadow: '4px 4px 0px #000' }}>EXIT</button>
+          </div>
         </nav>
-      </div>
 
-      {/* Main Content */}
-      <div className="flex-1">
-        <header className="bg-white shadow-sm p-4 flex justify-between items-center">
-          <h2 className="text-xl font-semibold text-gray-800">Dashboard Overview</h2>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600 font-medium tracking-tight">Hi, {session.user.name}</span>
-            <a href="/api/auth/signout" className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm transition font-bold">
-              Logout
-            </a>
-          </div>
-        </header>
-
-        <main className="p-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-              <p className="text-sm text-gray-500 uppercase font-bold tracking-wider">Role Status</p>
-              <p className={`text-3xl font-black mt-2 ${isAdmin ? 'text-red-600' : 'text-green-600'}`}>
-                {session.user.role.toUpperCase()}
-              </p>
-            </div>
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-              <p className="text-sm text-gray-500 uppercase font-bold tracking-wider">Email Terdaftar</p>
-              <p className="text-lg text-slate-700 mt-2 font-mono">{session.user.email}</p>
-            </div>
+        <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
+          <div style={{ position: 'relative', marginBottom: '80px', marginTop: '40px' }}>
+              <div style={{ backgroundColor: '#BDB2FF', border: '5px solid #000', padding: '30px', borderRadius: '20px', boxShadow: '12px 12px 0px #000', transform: 'rotate(-1deg)' }}>
+                  <h2 style={{ fontSize: '40px', margin: 0, color: '#fff', textShadow: '3px 3px 0px #000' }}>YO, {session.user.name.split(' ')[0]}! 👋</h2>
+                  <p style={{ fontSize: '18px', fontWeight: '900', marginTop: '5px' }}>SIAP CARI DRIP BARU HARI INI?</p>
+              </div>
+              <div style={{ position: 'absolute', top: '-20px', right: '20px', backgroundColor: '#FFD600', border: '4px solid #000', padding: '10px 20px', borderRadius: '15px', fontWeight: '900', transform: 'rotate(5deg)', boxShadow: '5px 5px 0px #000' }}>HOT_DEALS_2026</div>
           </div>
 
-          <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-8 text-white shadow-xl border border-slate-700">
-            <h1 className="text-3xl font-bold mb-3 tracking-tight text-blue-400">Selamat Datang, {session.user.name}! 👋</h1>
-            <p className="opacity-80 leading-relaxed max-w-2xl">
-              {isAdmin 
-                ? "Anda memiliki akses penuh sebagai Administrator. Anda dapat mengelola seluruh sistem dan melihat data rahasia." 
-                : "Anda masuk sebagai User. Anda hanya dapat melihat dashboard publik. Akses ke menu Admin dibatasi (Forbidden)."}
-            </p>
-            
-            {/* Tombol Tes Forbidden untuk User */}
-            {!isAdmin && (
-               <Link href="/dashboard/admin-only" className="mt-6 inline-block bg-white/10 hover:bg-white/20 border border-white/20 text-white px-6 py-2 rounded-full font-medium transition">
-                 Coba Masuk Menu Admin (Pasti Ditolak)
-               </Link>
-            )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '40px' }}>
+            {products.map((product, idx) => (
+              <div key={product.id} className="card-pop" style={{ backgroundColor: '#fff', border: '5px solid #000', borderRadius: '25px', boxShadow: '10px 10px 0px #000', padding: '15px', transition: '0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)' }}>
+                <div style={{ width: '100%', aspectRatio: '1/1', border: '4px solid #000', borderRadius: '20px', overflow: 'hidden', marginBottom: '15px', backgroundColor: idx % 2 === 0 ? '#FFDE03' : '#FFBDFF' }}>
+                  <img src={product.image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
+                <h4 style={{ fontSize: '20px', margin: '0 0 5px 0', fontWeight: '900' }}>{product.name}</h4>
+                <p style={{ fontSize: '13px', lineHeight: '1.3', color: '#444', height: '35px', overflow: 'hidden', marginBottom: '15px' }}>{product.description || "Fresh from the store!"}</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ fontSize: '20px', fontWeight: '900', color: '#0066ff' }}>${product.price}</div>
+                  <button className="btn-pop" style={{ backgroundColor: '#000', color: '#fff', border: '3px solid #000', padding: '10px 20px', borderRadius: '15px', fontWeight: '900', cursor: 'pointer', boxShadow: '4px 4px 0px #00FF41' }}>BUY</button>
+                </div>
+                <style jsx>{`
+                  .card-pop:hover { transform: scale(1.05) rotate(${idx % 2 === 0 ? '2' : '-2'}deg); }
+                  .btn-pop:hover { background-color: #00FF41; color: #000; box-shadow: 4px 4px 0px #000; }
+                `}</style>
+              </div>
+            ))}
           </div>
         </main>
       </div>
+    );
+  }
+
+  // ============================================================================
+  // 2. LAYOUT ADMIN: NEO-BRUTALISM PANEL (CYAN & PURPLE VIBE)
+  // ============================================================================
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#A2D2FF', color: '#000', fontFamily: 'monospace' }}>
+      <aside style={{ width: '280px', borderRight: '6px solid #000', padding: '30px', backgroundColor: '#BDB2FF', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ fontSize: '28px', fontWeight: '900', borderBottom: '6px solid #000', paddingBottom: '20px' }}>ADMIN_FIRGI</div>
+        <Link href="/dashboard" style={{ textDecoration: 'none', fontWeight: '900', padding: '15px', border: '4px solid #000', textAlign: 'center', backgroundColor: '#fff', boxShadow: '5px 5px 0px #000' }}>DASHBOARD</Link>
+        <Link href="/dashboard/admin/products/create" style={{ textDecoration: 'none', fontWeight: '900', padding: '15px', border: '4px solid #000', textAlign: 'center', backgroundColor: '#00FF41', boxShadow: '5px 5px 0px #000' }}>+ ADD_PRODUCT</Link>
+        <button onClick={() => window.location.href='/api/auth/signout'} style={{ marginTop: 'auto', padding: '15px', border: '4px solid #000', backgroundColor: '#FF3131', color: '#fff', fontWeight: '900', cursor: 'pointer', boxShadow: '5px 5px 0px #000' }}>LOGOUT</button>
+      </aside>
+
+      <main style={{ flex: 1, padding: '50px' }}>
+        {/* Welcome Section Admin yang lebih dinamis */}
+        <div style={{ position: 'relative', marginBottom: '50px' }}>
+            <div style={{ 
+                backgroundColor: '#fff', border: '6px solid #000', padding: '30px', 
+                borderRadius: '30px', boxShadow: '12px 12px 0px #000', 
+                transform: 'rotate(-0.5deg)'
+            }}>
+                <h1 style={{ fontSize: '40px', margin: 0, textShadow: '2px 2px 0px #00FF41' }}>WELCOME BACK, MASTER ADMIN! ⚡</h1>
+                <p style={{ fontWeight: 'bold', marginTop: '10px' }}>SYSTEM_STATUS: <span style={{color: '#FF00FF', textDecoration: 'underline'}}>ACTIVE</span> | USER: {session.user.email}</p>
+            </div>
+            <div style={{ position: 'absolute', top: '-15px', right: '30px', backgroundColor: '#FFD600', border: '4px solid #000', padding: '5px 15px', borderRadius: '12px', fontWeight: '900', transform: 'rotate(3deg)', boxShadow: '4px 4px 0px #000', fontSize: '12px' }}>
+                SECURE_ACCESS_2026
+            </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '30px' }}>
+          {products.map(product => (
+            <div key={product.id} style={{ border: '5px solid #000', padding: '20px', boxShadow: '10px 10px 0px #000', backgroundColor: '#fff' }}>
+              <div style={{ width: '100%', aspectRatio: '4/3', border: '4px solid #000', marginBottom: '15px', overflow: 'hidden' }}>
+                <img src={product.image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
+              <h4 style={{ margin: '0', fontSize: '20px', fontWeight: '900' }}>{product.name.toUpperCase()}</h4>
+              
+              <p style={{ fontSize: '11px', color: '#666', margin: '8px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {product.description || "No description."}
+              </p>
+
+              <p style={{ fontWeight: '900' }}>PRICE: RP {product.price.toLocaleString()}</p>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+                <button onClick={() => router.push(`/dashboard/admin/products/edit/${product.id}`)} style={{ flex: 1, padding: '10px', border: '3px solid #000', backgroundColor: '#FFD600', fontWeight: '900', cursor: 'pointer', boxShadow: '3px 3px 0px #000' }}>EDIT</button>
+                <button onClick={() => handleDelete(product.id)} style={{ flex: 1, padding: '10px', border: '3px solid #000', backgroundColor: '#FF3131', color: '#fff', fontWeight: '900', cursor: 'pointer', boxShadow: '3px 3px 0px #000' }}>DELETE</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
     </div>
   );
 }

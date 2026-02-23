@@ -1,12 +1,11 @@
-// GANTI line 1 menjadi ini:
 import { withAuth } from "next-auth/middleware"; 
 
 export default withAuth({
-  pages: {
-    signIn: "/login",
+  callbacks: {
+    authorized: ({ token }) => !!token, // Cek apakah user punya token login
   },
 });
 
-export const config = { 
-  matcher: ["/dashboard/:path*"] 
+export const config = {
+  matcher: ["/dashboard/:path*"], // Semua link yang berawalan /dashboard akan dilindungi
 };

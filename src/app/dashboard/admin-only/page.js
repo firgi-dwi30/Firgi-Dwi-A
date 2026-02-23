@@ -5,7 +5,7 @@ import Link from "next/link";
 export default async function AdminOnlyPage() {
   const session = await getServerSession(authOptions);
 
-  // LOGIKA FORBIDDEN: Jika sudah login tapi BUKAN admin
+  // LOGIKA FORBIDDEN
   if (session?.user?.role !== "admin") {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-100 p-6">
